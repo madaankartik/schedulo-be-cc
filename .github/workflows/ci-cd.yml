@@ -58,7 +58,7 @@ jobs:
           cat << 'JSON' > ssm-params.json
           {
             "commands": [
-              "set -euxo pipefail",
+              "set -eu",
               "sudo -u ubuntu git -C /opt/schedulo/backend fetch origin",
               "sudo -u ubuntu git -C /opt/schedulo/backend pull --ff-only origin main",
               "sudo -u ubuntu /opt/schedulo/backend/.venv/bin/pip install -r /opt/schedulo/backend/requirements.txt",
