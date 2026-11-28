@@ -156,6 +156,8 @@ def build_teacher_import_plan(csv_text: str, setup: dict | None = None) -> dict:
     errors: list[dict] = []
     warnings: list[dict] = []
     valid_rows = 0
+    rows_seen: dict[str, int] = {}
+    rows_ok: dict[str, int] = {}
 
     for offset, row in enumerate(data_rows):
         line_no = offset + 2
@@ -205,6 +207,7 @@ def build_teacher_import_plan(csv_text: str, setup: dict | None = None) -> dict:
             }
         elif email and not teacher_map[t_key]["email"]:
             teacher_map[t_key]["email"] = email
+        rows_seen[t_key] = rows_seen.get(t_key, 0) + 1
 
         raw_subject = _cell(row, col_index, "subject")
         raw_class_name = _cell(row, col_index, "className")
@@ -215,6 +218,7 @@ def build_teacher_import_plan(csv_text: str, setup: dict | None = None) -> dict:
         has_assignment = any([raw_subject, raw_class_name, raw_class, raw_section, raw_periods])
         if not has_assignment:
             valid_rows += 1
+            rows_ok[t_key] = rows_ok.get(t_key, 0) + 1
             continue
 
         if not raw_subject:
@@ -279,6 +283,23 @@ def build_teacher_import_plan(csv_text: str, setup: dict | None = None) -> dict:
             "periods": periods,
         }
         valid_rows += 1
+        rows_ok[t_key] = rows_ok.get(t_key, 0) + 1
+
+    # A teacher whose every row had an error is not imported at all.
+    for t_key in [key for key in teacher_map if not rows_ok.get(key)]:
+        del teacher_map[t_key]
+
+    current_email = {
+        (t.get("name") or "").strip().lower(): (t.get("email") or "").strip().lower()
+        for t in existing_teachers
+    }
+    for teacher in teacher_map.values():
+        before = current_email.get(teacher["name"].lower())
+        if before and teacher["email"] and before != teacher["email"]:
+            warnings.append({
+                "row": None,
+                "message": f"{teacher['name']}'s email will change from {before} to {teacher['email']}.",
+            })
 
     existing_by_email = {
         (t.get("email") or "").strip().lower()
@@ -423,6 +444,24 @@ def apply_teacher_import_plan(
 
     next_setup["teachers"] = next_teachers
     next_setup["assignments"] = next_assignments
+
+    # Give imported subjects a weekly plan where none was set, so the Review
+    # step does not report every imported lesson as "extra".
+    known_classes = sorted(
+        list(next_setup.get("classes") or []) + list((plan.get("missing_classes") or {}).keys()),
+        key=len,
+        reverse=True,
+    )
+    frequencies = deepcopy(next_setup.get("frequencies") or {})
+    for item in next_assignments:
+        section = str(item.get("className") or "")
+        base = next((name for name in known_classes if section == name or section.startswith(f"{name} ")), None)
+        if not base:
+            continue
+        row = frequencies.setdefault(base, {})
+        if not row.get(item.get("subject")):
+            row[item["subject"]] = int(item.get("periods") or 0)
+    next_setup["frequencies"] = frequencies
 
     if auto_add_missing:
         existing_subjects = list(next_setup.get("subjects") or [])

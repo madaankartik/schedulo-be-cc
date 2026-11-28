@@ -14,6 +14,8 @@ plans cover when a teacher is absent.
 - **Rooms**: each section has a home room; subjects can need a lab, computer
   lab or ground for some of their weekly periods. No special room is
   double-booked and a section is only placed in a room that seats it.
+- **CSV import**: teachers with their lessons, subjects, rooms and home rooms,
+  each with a row-by-row preview. Comma, semicolon and tab files are accepted.
 - **Conflict explanation**: when a timetable is impossible, the API says why in
   plain language with numbers and a suggested fix (for example, "12 lessons
   must fall in P6–P7 but there are only 10 such slots").

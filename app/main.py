@@ -9,6 +9,7 @@ from app.api.routes import router
 from app.db import Base, SessionLocal, engine
 from app.models import School
 from app.services.online import dispatch_due_reminders
+from app.room_import.router import router as room_import_router
 from app.subject_import.router import router as subject_import_router
 from app.teacher_import.router import router as teacher_import_router
 
@@ -54,6 +55,7 @@ Base.metadata.create_all(bind=engine)
 app.include_router(router)
 app.include_router(teacher_import_router)
 app.include_router(subject_import_router)
+app.include_router(room_import_router)
 
 
 @app.api_route("/health", methods=["GET", "HEAD"], tags=["system"])
